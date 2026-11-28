@@ -1,0 +1,87 @@
+name: Build Nexura Android debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Nexura with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android toolchains
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
+      - name: Configure Nexura Firebase credentials
+        env:
+          NEXURA_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.NEXURA_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$NEXURA_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::error::Add the NEXURA_GOOGLE_SERVICES_JSON_BASE64 repository secret. It must contain Nexura Firebase google-services.json with clients for com.nexura.android and com.nexura.android.beta."
+            exit 1
+          fi
+          printf '%s' "$NEXURA_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > /tmp/nexura-google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("/tmp/nexura-google-services.json").read_text())
+          packages = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in config.get("client", [])
+          }
+          required = {"com.nexura.android", "com.nexura.android.beta", "org.telegram.messenger"}
+          missing = required - packages
+          if missing:
+              raise SystemExit("Firebase config is missing Android clients: " + ", ".join(sorted(missing)))
+          for module in ("TMessagesProj", "TMessagesProj_App"):
+              Path(module, "google-services.json").write_text(
+                  Path("/tmp/nexura-google-services.json").read_text()
+              )
+          print("Validated Nexura Firebase clients:", ", ".join(sorted(required)))
+          PY
+
+      - name: Create temporary debug signing key
+        run: |
+          rm -f TMessagesProj/config/release.keystore
+          keytool -genkeypair -v \
+            -keystore TMessagesProj/config/release.keystore \
+            -storepass android -alias androidkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=Nexura Debug,O=Nexura,C=RU"
+
+      - name: Build Nexura debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            :TMessagesProj_App:assembleAfatDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexura-android-debug
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
+          if-no-files-found: error
+          retention-days: 14
