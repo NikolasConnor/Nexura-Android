@@ -1,6 +1,13 @@
 name: Build Nexura Android debug APK
 
 on:
+  push:
+    branches:
+      - feature/nexura-ios-liquid-glass
+  pull_request:
+    branches:
+      - master
+      - main
   workflow_dispatch:
 
 permissions:
