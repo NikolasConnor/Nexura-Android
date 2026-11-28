@@ -38,13 +38,13 @@ jobs:
 
       - name: Configure Nexura Firebase credentials
         env:
-          NEXURA_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.NEXURA_GOOGLE_SERVICES_JSON_BASE64 }}
+          NEXURA_GOOGLE_SERVICES_JSON: ${{ secrets.NEXURA_GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -z "$NEXURA_GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "::error::Add the NEXURA_GOOGLE_SERVICES_JSON_BASE64 repository secret. It must contain Nexura Firebase google-services.json with clients for com.nexura.android and com.nexura.android.beta."
+          if [ -z "$NEXURA_GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Add the NEXURA_GOOGLE_SERVICES_JSON repository secret containing the raw Nexura google-services.json file."
             exit 1
           fi
-          printf '%s' "$NEXURA_GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > /tmp/nexura-google-services.json
+          printf '%s' "$NEXURA_GOOGLE_SERVICES_JSON" > /tmp/nexura-google-services.json
           python3 - <<'PY'
           import json
           from pathlib import Path
