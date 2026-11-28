@@ -30,7 +30,7 @@ The repository includes a manual workflow: **Actions → Build Nexura Android de
 Before running it:
 
 1. Create a Firebase project owned by Nexura.
-2. Register Android apps with both package IDs: `com.nexura.android` and `com.nexura.android.beta` (the debug build adds the `.beta` suffix).
+2. Register Android apps with package IDs `com.nexura.android` and `com.nexura.android.beta` (the debug build adds the `.beta` suffix). Also include `org.telegram.messenger` in the same Firebase project for the upstream library module used by the build.
 3. Download that project's `google-services.json`.
 4. Base64-encode the file and add it as the repository Actions secret `NEXURA_GOOGLE_SERVICES_JSON_BASE64`.
 5. Run the workflow on this branch and download the `nexura-android-debug` artifact from the completed run.
