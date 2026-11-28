@@ -14,6 +14,7 @@ jobs:
       - name: Checkout Nexura with submodules
         uses: actions/checkout@v4
         with:
+          ref: feature/nexura-branding-bootstrap
           submodules: recursive
           fetch-depth: 1
 
