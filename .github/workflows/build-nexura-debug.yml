@@ -51,7 +51,7 @@ jobs:
               client.get("client_info", {}).get("android_client_info", {}).get("package_name")
               for client in config.get("client", [])
           }
-          required = {"com.nexura.android", "com.nexura.android.beta"}
+          required = {"com.nexura.android", "com.nexura.android.beta", "org.telegram.messenger"}
           missing = required - packages
           if missing:
               raise SystemExit("Firebase config is missing Android clients: " + ", ".join(sorted(missing)))
@@ -64,6 +64,7 @@ jobs:
 
       - name: Create temporary debug signing key
         run: |
+          rm -f TMessagesProj/config/release.keystore
           keytool -genkeypair -v \
             -keystore TMessagesProj/config/release.keystore \
             -storepass android -alias androidkey -keypass android \
